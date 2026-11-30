@@ -29,15 +29,24 @@ public partial class CropPlot : Area2D
 
         _feedbackLabel = new Label
         {
-            Position = new Vector2(-18, -58),
             Text = string.Empty,
             HorizontalAlignment = HorizontalAlignment.Center,
             CustomMinimumSize = new Vector2(36, 28)
         };
         _feedbackLabel.AddThemeFontSizeOverride("font_size", 24);
+        _feedbackLabel.ZIndex = 10;
         AddChild(_feedbackLabel);
+        PositionFeedbackLabel();
 
         _sprite.Visible = false;
+    }
+
+    private void PositionFeedbackLabel()
+    {
+        Vector2 spriteCenter = ToLocal(_sprite.ToGlobal(Vector2.Zero));
+        Vector2 labelSize = _feedbackLabel.CustomMinimumSize;
+        _feedbackLabel.Position = spriteCenter
+            + new Vector2(-labelSize.X / 2, -54);
     }
 
     public void Interact()
@@ -75,14 +84,18 @@ public partial class CropPlot : Area2D
         _sprite.Frame = _currentStage;
         _sprite.Visible = true;
         _feedbackLabel.Text = "💧";
-        ShowTip("Tarwe geplant", "Geeft de plant water met E. De druppel geeft aan wat nodig is.");
+        ShowTip(
+            "tutorial",
+            "Zo speel je",
+            "Plant tarwe met E, geef water als je de druppel ziet en verwijder onkruid met E. Oogst zodra de tarwe rijp is.",
+            InteractionPosition);
     }
 
     private void WaterWheat()
     {
         _isWatered = true;
         _feedbackLabel.Text = _hasWeed ? "🌿" : "";
-        ShowTip("Gegeven water", "Water helpt de tarwe groeien. Houd het oog op het veld voor onkruid.");
+        ShowTip("water", "Water gegeven", "Water helpt de tarwe groeien.", InteractionPosition);
         _growthTimer.Start();
     }
 
@@ -90,7 +103,7 @@ public partial class CropPlot : Area2D
     {
         _hasWeed = false;
         _feedbackLabel.Text = _isWatered ? "" : "💧";
-        ShowTip("Onkruid verwijderd", "Onkruid neemt licht en voeding weg van je gewas.");
+        ShowTip("weed", "Onkruid verwijderd", "Onkruid neemt licht en voeding weg van je gewas.", InteractionPosition);
     }
 
     private void OnGrowthTimerTimeout()
@@ -110,7 +123,7 @@ public partial class CropPlot : Area2D
         {
             _growthTimer.Stop();
             _feedbackLabel.Text = "✓";
-            ShowTip("Tarwe is rijp", "Druk op E om de tarwe te oogsten.");
+            ShowTip("ripe", "Tarwe is rijp", "Druk op E om de tarwe te oogsten.", InteractionPosition);
             return;
         }
 
@@ -118,7 +131,7 @@ public partial class CropPlot : Area2D
         {
             _hasWeed = true;
             _feedbackLabel.Text = "🌿";
-            ShowTip("Onkruid ontdekt", "Druk op E bij dit veld om het onkruid te verwijderen.");
+            ShowTip("weed", "Onkruid ontdekt", "Druk op E bij dit veld om het onkruid te verwijderen.", InteractionPosition);
         }
     }
 
@@ -139,15 +152,14 @@ public partial class CropPlot : Area2D
         _sprite.Visible = false;
         _feedbackLabel.Text = string.Empty;
         inventory.AddWheat(1);
-        ShowTip("Tarwe geoogst", "De tarwe is toegevoegd aan je eerste inventarisvak.");
+        ShowTip("harvest", "Tarwe geoogst", "De tarwe is toegevoegd aan je eerste inventarisvak.", InteractionPosition);
     }
 
-    private void ShowTip(string title, string message)
+    private void ShowTip(string id, string title, string message, Vector2 worldPosition)
     {
         if (GetTree().GetFirstNodeInGroup("farming_tip_popup") is FarmingTipPopup popup)
         {
-            popup.ShowTip(title, message);
+            popup.ShowTip(id, title, message, worldPosition);
         }
     }
 }
-

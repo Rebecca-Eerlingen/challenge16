@@ -2,28 +2,74 @@ using Godot;
 
 public partial class FarmingTipPopup : CanvasLayer
 {
+    private const string SettingsPath = "user://farming_tips.cfg";
+    private const string SettingsSection = "shown_tips";
+
     private Label _titleLabel;
     private Label _messageLabel;
     private PanelContainer _panel;
     private Timer _closeTimer;
+    private ConfigFile _settings;
 
     public override void _Ready()
     {
         AddToGroup("farming_tip_popup");
+        _settings = new ConfigFile();
+        Error loadResult = _settings.Load(SettingsPath);
+        if (loadResult != Error.Ok && loadResult != Error.FileNotFound)
+        {
+            GD.PushError($"Could not load farming tip settings: {loadResult}.");
+        }
+
         BuildInterface();
     }
 
-    public void ShowTip(string title, string message)
+    public void ShowTip(string id, string title, string message, Vector2 worldPosition)
     {
+        if (_settings.GetValue(SettingsSection, id, false).AsBool())
+        {
+            return;
+        }
+
         if (_panel == null)
         {
             BuildInterface();
         }
 
+        _settings.SetValue(SettingsSection, id, true);
+        Error saveResult = _settings.Save(SettingsPath);
+        if (saveResult != Error.Ok)
+        {
+            GD.PushError($"Could not save farming tip settings: {saveResult}.");
+        }
+
         _titleLabel.Text = title;
         _messageLabel.Text = message;
         _panel.Visible = true;
+        PositionAbove(worldPosition);
         _closeTimer.Start();
+    }
+
+    private void PositionAbove(Vector2 worldPosition)
+    {
+        Vector2 viewportSize = GetViewport().GetVisibleRect().Size;
+        Vector2 target = GetViewport().GetCanvasTransform() * worldPosition;
+        Vector2 panelSize = _panel.GetCombinedMinimumSize();
+        panelSize.X = Mathf.Max(panelSize.X, 420);
+        panelSize.Y = Mathf.Max(panelSize.Y, 120);
+
+        _panel.AnchorLeft = 0;
+        _panel.AnchorRight = 0;
+        _panel.AnchorTop = 0;
+        _panel.AnchorBottom = 0;
+        _panel.OffsetLeft = 0;
+        _panel.OffsetRight = panelSize.X;
+        _panel.OffsetTop = 0;
+        _panel.OffsetBottom = panelSize.Y;
+
+        float x = Mathf.Clamp(target.X - panelSize.X / 2, 8, viewportSize.X - panelSize.X - 8);
+        float y = Mathf.Max(8, target.Y - panelSize.Y - 20);
+        _panel.Position = new Vector2(x, y);
     }
 
     private void BuildInterface()
@@ -42,6 +88,7 @@ public partial class FarmingTipPopup : CanvasLayer
             OffsetRight = 210,
             OffsetTop = 24,
             OffsetBottom = 145,
+            CustomMinimumSize = new Vector2(420, 120),
             Visible = false
         };
         _panel.AddThemeStyleboxOverride("panel", CreatePopupStyle());
