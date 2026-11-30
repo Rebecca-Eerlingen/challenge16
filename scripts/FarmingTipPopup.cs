@@ -31,11 +31,6 @@ public partial class FarmingTipPopup : CanvasLayer
             return;
         }
 
-        if (_panel == null)
-        {
-            BuildInterface();
-        }
-
         _settings.SetValue(SettingsSection, id, true);
         Error saveResult = _settings.Save(SettingsPath);
         if (saveResult != Error.Ok)
@@ -43,17 +38,37 @@ public partial class FarmingTipPopup : CanvasLayer
             GD.PushError($"Could not save farming tip settings: {saveResult}.");
         }
 
+        Vector2 screenPosition = GetViewport().GetCanvasTransform() * worldPosition;
+        DisplayTip(title, message, screenPosition, centerAtPosition: false);
+    }
+
+    private void ReplayTutorial()
+    {
+        Vector2 screenCenter = GetViewport().GetVisibleRect().Size / 2;
+        DisplayTip(
+            "Zo speel je",
+            "Plant tarwe met E, geef water als je de druppel ziet en verwijder onkruid met E. Oogst zodra de tarwe rijp is.",
+            screenCenter,
+            centerAtPosition: true);
+    }
+
+    private void DisplayTip(string title, string message, Vector2 screenPosition, bool centerAtPosition)
+    {
+        if (_panel == null)
+        {
+            BuildInterface();
+        }
+
         _titleLabel.Text = title;
         _messageLabel.Text = message;
         _panel.Visible = true;
-        PositionAbove(worldPosition);
+        PositionPopup(screenPosition, centerAtPosition);
         _closeTimer.Start();
     }
 
-    private void PositionAbove(Vector2 worldPosition)
+    private void PositionPopup(Vector2 target, bool centerAtPosition)
     {
         Vector2 viewportSize = GetViewport().GetVisibleRect().Size;
-        Vector2 target = GetViewport().GetCanvasTransform() * worldPosition;
         Vector2 panelSize = _panel.GetCombinedMinimumSize();
         panelSize.X = Mathf.Max(panelSize.X, 420);
         panelSize.Y = Mathf.Max(panelSize.Y, 120);
@@ -67,8 +82,12 @@ public partial class FarmingTipPopup : CanvasLayer
         _panel.OffsetTop = 0;
         _panel.OffsetBottom = panelSize.Y;
 
-        float x = Mathf.Clamp(target.X - panelSize.X / 2, 8, viewportSize.X - panelSize.X - 8);
-        float y = Mathf.Max(8, target.Y - panelSize.Y - 20);
+        float x = target.X - panelSize.X / 2;
+        float y = centerAtPosition
+            ? target.Y - panelSize.Y / 2
+            : target.Y - panelSize.Y - 20;
+        x = Mathf.Clamp(x, 8, Mathf.Max(8, viewportSize.X - panelSize.X - 8));
+        y = Mathf.Clamp(y, 8, Mathf.Max(8, viewportSize.Y - panelSize.Y - 8));
         _panel.Position = new Vector2(x, y);
     }
 
@@ -78,6 +97,23 @@ public partial class FarmingTipPopup : CanvasLayer
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.MouseFilter = Control.MouseFilterEnum.Ignore;
         AddChild(root);
+
+        var tutorialButton = new Button
+        {
+            Text = "Tutorial",
+            TooltipText = "Tutorial opnieuw bekijken",
+            AnchorLeft = 1.0f,
+            AnchorRight = 1.0f,
+            AnchorTop = 0.5f,
+            AnchorBottom = 0.5f,
+            OffsetLeft = -142,
+            OffsetRight = -16,
+            OffsetTop = -22,
+            OffsetBottom = 22,
+            ZIndex = 20
+        };
+        tutorialButton.Pressed += ReplayTutorial;
+        root.AddChild(tutorialButton);
 
         _panel = new PanelContainer
         {
