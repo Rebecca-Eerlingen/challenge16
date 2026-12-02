@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://sdlncg77juub"]
 
 [ext_resource type="Texture2D" uid="uid://br6bljjacd2eg" path="res://images/Sprout Lands - Sprites - Basic pack/Objects/Basic_Plants.png" id="1_j4fip"]
-[ext_resource type="Script" uid="uid://d3oxveas1hi0r" path="res://Scenes/TestScenes/CropPlot.cs" id="1_m7hn1"]
+[ext_resource type="Script" path="res://Scenes/TestScenes/CropPlot.cs" id="1_m7hn1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_x24kf"]
 size = Vector2(53, 52)
